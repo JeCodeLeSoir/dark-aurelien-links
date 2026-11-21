@@ -45,6 +45,12 @@ const snapClose = document.querySelector("#snap-dialog-close");
 
 function closeSnapDialog() {
   snapDialog.close();
+}
+
+function resetSnapDialog() {
+  if (customCursor && customCursor.parentElement !== document.body) {
+    document.body.prepend(customCursor);
+  }
   snapForm.reset();
   snapStatus.textContent = "";
   snapStatus.className = "form-status";
@@ -52,10 +58,12 @@ function closeSnapDialog() {
 
 snapchatCard.addEventListener("click", () => {
   snapDialog.showModal();
+  if (customCursor) snapDialog.append(customCursor);
   window.setTimeout(() => snapPassword.focus(), 0);
 });
 
 snapClose.addEventListener("click", closeSnapDialog);
+snapDialog.addEventListener("close", resetSnapDialog);
 snapDialog.addEventListener("click", (event) => {
   if (event.target === snapDialog) closeSnapDialog();
 });
