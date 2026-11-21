@@ -244,6 +244,7 @@ h1.title-active { filter: drop-shadow(0 8px 18px rgba(139,92,246,.28)); }
   cursor: pointer;
   backdrop-filter: blur(18px);
   transition: transform .22s ease, border-color .22s ease, background .22s ease;
+  width: 100%; font: inherit; cursor: pointer; text-align: left;
 }
 
 .social-card::before {
@@ -346,6 +347,32 @@ h1.title-active { filter: drop-shadow(0 8px 18px rgba(139,92,246,.28)); }
 .form-status:empty { display: none; }
 .form-status.success { color: #4ade80; }
 .form-status.error { color: #fb7185; }
+
+.snap-dialog {
+  width: min(100% - 32px, 430px); padding: 0; border: 1px solid rgba(250,204,21,.32);
+  border-radius: 24px; background: #111118; color: var(--text);
+  box-shadow: 0 28px 90px rgba(0,0,0,.72), 0 0 42px rgba(250,204,21,.1);
+}
+.snap-dialog::backdrop { background: rgba(3,3,7,.78); backdrop-filter: blur(10px); }
+.snap-dialog-card { position: relative; display: grid; gap: 12px; padding: 28px; }
+.snap-dialog-card h2 { margin: 0; font-size: 24px; }
+.snap-dialog-card > p:not(.form-status) { margin: 0 0 4px; color: var(--muted); line-height: 1.55; }
+.snap-dialog-card label { font-size: 13px; font-weight: 700; }
+.snap-dialog-card input {
+  width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--border); border-radius: 13px;
+  background: #09090d; color: var(--text); font: inherit; outline: none;
+}
+.snap-dialog-card input:focus { border-color: #facc15; box-shadow: 0 0 0 3px rgba(250,204,21,.13); }
+.snap-dialog-close {
+  position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border: 1px solid var(--border);
+  border-radius: 50%; background: rgba(255,255,255,.04); color: var(--text); font: 24px/1 inherit; cursor: pointer;
+}
+.snap-unlock {
+  min-height: 48px; border: 0; border-radius: 13px; background: #facc15; color: #171200;
+  font: 800 14px/1 inherit; cursor: pointer;
+}
+.snap-unlock:disabled { opacity: .55; cursor: wait; }
+.snap-dialog button:focus-visible { outline: 3px solid #facc15; outline-offset: 3px; }
 .turnstile-wrap { display: flex; min-height: 65px; margin-top: 14px; justify-content: center; }
 .poke-privacy { margin: 9px 0 0; color: #777786; font-size: 11px; line-height: 1.45; }
 

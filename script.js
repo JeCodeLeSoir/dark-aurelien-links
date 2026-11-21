@@ -1,10 +1,16 @@
 const workerEndpoint = "https://dark-aurelien-poke.dark-aurelien-poke-worker.workers.dev";
 const turnstileSiteKey = "0x4AAAAAAF5vf-vpEwp1qWvS";
+const userAgent = navigator.userAgent || "";
+const isAndroid = /Android/i.test(userAgent);
+const isMobileApple = /iPhone|iPad|iPod/i.test(userAgent);
+
+function buildAndroidIntent(fallback, packageName, deepLink = fallback) {
+  const url = new URL(deepLink);
+  const scheme = url.protocol.slice(0, -1);
+  return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=${scheme};package=${packageName};S.browser_fallback_url=${encodeURIComponent(fallback)};end`;
+}
 
 function configureMobileAppLinks() {
-  const userAgent = navigator.userAgent || "";
-  const isAndroid = /Android/i.test(userAgent);
-  const isMobileApple = /iPhone|iPad|iPod/i.test(userAgent);
   if (!isAndroid && !isMobileApple) return;
 
   document.querySelectorAll("a[data-android-package]").forEach((link) => {
@@ -12,10 +18,8 @@ function configureMobileAppLinks() {
     if (!isAndroid) return;
 
     const fallback = link.href;
-    const url = new URL(link.dataset.androidDeepLink || fallback);
     const packageName = link.dataset.androidPackage;
-    const scheme = url.protocol.slice(0, -1);
-    link.href = `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=${scheme};package=${packageName};S.browser_fallback_url=${encodeURIComponent(fallback)};end`;
+    link.href = buildAndroidIntent(fallback, packageName, link.dataset.androidDeepLink || fallback);
   });
 }
 
@@ -30,6 +34,67 @@ function showToast(message) {
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => toast.classList.remove("show"), 1900);
 }
+
+const snapchatCard = document.querySelector("#snapchat-card");
+const snapDialog = document.querySelector("#snap-dialog");
+const snapForm = document.querySelector("#snap-access-form");
+const snapPassword = document.querySelector("#snap-password");
+const snapStatus = document.querySelector("#snap-status");
+const snapUnlock = document.querySelector("#snap-unlock");
+const snapClose = document.querySelector("#snap-dialog-close");
+
+function closeSnapDialog() {
+  snapDialog.close();
+  snapForm.reset();
+  snapStatus.textContent = "";
+  snapStatus.className = "form-status";
+}
+
+snapchatCard.addEventListener("click", () => {
+  snapDialog.showModal();
+  window.setTimeout(() => snapPassword.focus(), 0);
+});
+
+snapClose.addEventListener("click", closeSnapDialog);
+snapDialog.addEventListener("click", (event) => {
+  if (event.target === snapDialog) closeSnapDialog();
+});
+
+snapForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const password = snapPassword.value;
+  if (!password || password.length > 64) return;
+
+  snapUnlock.disabled = true;
+  snapStatus.textContent = "Vérification…";
+  snapStatus.className = "form-status";
+
+  try {
+    const response = await fetch(`${workerEndpoint}/snapchat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Accès refusé.");
+
+    const profileUrl = new URL(result.url);
+    if (profileUrl.protocol !== "https:" || profileUrl.hostname !== "www.snapchat.com" || !profileUrl.pathname.startsWith("/add/")) {
+      throw new Error("Lien Snapchat invalide.");
+    }
+
+    closeSnapDialog();
+    window.location.href = isAndroid
+      ? buildAndroidIntent(profileUrl.href, "com.snapchat.android", result.androidDeepLink)
+      : profileUrl.href;
+  } catch (error) {
+    snapStatus.textContent = error.message || "Accès refusé.";
+    snapStatus.className = "form-status error";
+    snapPassword.select();
+  } finally {
+    snapUnlock.disabled = false;
+  }
+});
 
 const shareButton = document.querySelector("#share-button");
 const publicSiteUrl = "https://jecodelesoir.github.io/dark-aurelien-links/";

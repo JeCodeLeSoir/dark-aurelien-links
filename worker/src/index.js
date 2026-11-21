@@ -264,6 +264,49 @@ export default {
       });
     }
 
+    if (url.pathname === "/snapchat") {
+      if (request.method !== "POST") {
+        return json({ error: "Méthode non autorisée." }, 405, origin);
+      }
+
+      const contentType = request.headers.get("Content-Type") || "";
+      if (!contentType.includes("application/json")) {
+        return json({ error: "Format invalide." }, 415, origin);
+      }
+
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const rateLimit = await env.SNAPCHAT_RATE_LIMITER.limit({ key: ip });
+      if (!rateLimit.success) {
+        return json({ error: "Trop de tentatives. Réessaie dans une minute." }, 429, origin);
+      }
+
+      let body;
+      try {
+        body = await readJsonWithLimit(request, 256);
+      } catch (error) {
+        return json({ error: error.message === "BODY_TOO_LARGE" ? "Requête trop volumineuse." : "JSON invalide." }, error.message === "BODY_TOO_LARGE" ? 413 : 400, origin);
+      }
+
+      const password = typeof body.password === "string" ? body.password : "";
+      const validPassword = password.length <= 64
+        && await secureTokenEquals(password, env.SNAPCHAT_ACCESS_PASSWORD);
+      if (!validPassword) {
+        return json({ error: "Mot de passe incorrect." }, 401, origin);
+      }
+
+      const username = env.SNAPCHAT_USERNAME || "";
+      if (!/^[A-Za-z0-9._-]{1,64}$/.test(username)) {
+        console.error("Snapchat username is not configured");
+        return json({ error: "Profil momentanément indisponible." }, 503, origin);
+      }
+
+      const encodedUsername = encodeURIComponent(username);
+      return json({
+        url: `https://www.snapchat.com/add/${encodedUsername}`,
+        androidDeepLink: `snapchat://add/${encodedUsername}`
+      }, 200, origin);
+    }
+
     if (url.pathname === "/lastfm") {
       if (request.method !== "GET") {
         return json({ error: "Méthode non autorisée." }, 405, origin);
